@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kort Meydanı · Canlı Skor</title>
+<!--
+  🔴 KORT MEYDANI — CANLI YAYIN SKOR TABELASI (2026-12-16)
+  Larix Broadcaster'ın "web sayfası katmanı" bu sayfayı yayın görüntüsünün üstüne basar. Adres: ...?k=<yayının gizli kodu>
+  (kodu uygulamada yönetici "Bağlantıyı kopyala" ile alır). Sayfa girişsizdir; 2 sn'de bir `canli_tabela(kod)` çağırır —
+  yalnız doğru kodla TEK yayının kısa adları ("Ad S.") + skoru döner. Anahtar = uygulamadaki herkese açık (publishable) anahtar.
+  Asıl kopya: tenis-mobile/scripts/canli-tabela (yayın: GitHub Pages, kartalhanyilmaz/kort-meydani-tabela). Ad / yazı
+  textContent ile basılır (HTML olarak yorumlanmaz). Ad hiçbir zaman "…" ile kesilmez: sığmazsa yazı küçülür.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  /* Ölçü birimi: Larix katmanının kutusu ne olursa olsun tabela sığsın (en ya da boy, hangisi darsa) */
+  :root { --u: min(1vw, 4.4vh); }
+  body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #fff; }
+  #t { visibility: hidden; width: calc(100 * var(--u)); box-sizing: border-box; background: rgba(8, 26, 72, 0.93);
+       border-left: calc(1.2 * var(--u)) solid #D7F028; border-radius: calc(1.8 * var(--u)); padding: calc(1.4 * var(--u)) calc(2 * var(--u)) calc(1.6 * var(--u)) calc(1.8 * var(--u)); }
+  #t.hazir { visibility: visible; }
+  .ust { display: flex; align-items: center; gap: calc(1.2 * var(--u)); margin-bottom: calc(0.9 * var(--u)); }
+  .logo { width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); border-radius: calc(1 * var(--u)); }
+  .marka { font-size: calc(2.7 * var(--u)); font-weight: 900; letter-spacing: calc(0.25 * var(--u)); color: #D7F028; white-space: nowrap; }
+  .baslik { flex: 1; font-size: calc(2.6 * var(--u)); font-weight: 700; color: rgba(255,255,255,0.78); white-space: nowrap; overflow: hidden; }
+  .etiket { font-size: calc(2.2 * var(--u)); font-weight: 900; color: #081A48; background: #D7F028; border-radius: calc(0.8 * var(--u)); padding: calc(0.3 * var(--u)) calc(1 * var(--u)); white-space: nowrap; }
+  .etiket:empty, .durum:empty { display: none; }
+  .durum { font-size: calc(2.3 * var(--u)); font-weight: 900; border-radius: calc(0.8 * var(--u)); padding: calc(0.3 * var(--u)) calc(1 * var(--u)); white-space: nowrap; }
+  .durum.canli { background: #DC2626; color: #fff; }
+  .durum.bitti { background: rgba(255,255,255,0.16); color: #fff; }
+  .satir { display: flex; align-items: center; height: calc(6.6 * var(--u)); }
+  .satir + .satir { border-top: calc(0.15 * var(--u)) solid rgba(255,255,255,0.14); }
+  .top { width: calc(3.2 * var(--u)); display: flex; justify-content: center; }
+  .top.var::before { content: ""; width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); border-radius: 50%; background: #D7F028; display: block; }
+  .ad { flex: 1; min-width: 0; font-size: calc(4.3 * var(--u)); font-weight: 800; white-space: nowrap; overflow: hidden; }
+  .kazanan .ad { color: #D7F028; }
+  .setler { display: flex; }
+  .set { width: calc(5.6 * var(--u)); text-align: center; font-size: calc(4.3 * var(--u)); font-weight: 800; color: rgba(255,255,255,0.55); position: relative; }
+  .set.kazandi { color: #fff; }
+  .set.simdi { color: #fff; background: rgba(255,255,255,0.10); border-radius: calc(0.8 * var(--u)); }
+  .set sup { font-size: calc(2.1 * var(--u)); font-weight: 800; position: absolute; top: calc(0.2 * var(--u)); margin-left: calc(0.2 * var(--u)); }
+  .puan { width: calc(8.6 * var(--u)); margin-left: calc(1.2 * var(--u)); text-align: center; font-size: calc(4.3 * var(--u)); font-weight: 900; color: #081A48;
+          background: #D7F028; border-radius: calc(0.9 * var(--u)); padding: calc(0.3 * var(--u)) 0; }
+  .puan:empty { visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="t">
+  <div class="ust">
+    <img class="logo" src="logo.png" alt="">
+    <span class="marka">KORT MEYDANI</span>
+    <span class="baslik" id="baslik"></span>
+    <span class="etiket" id="etiket"></span>
+    <span class="durum" id="durum"></span>
+  </div>
+  <div class="satir" id="ra"><span class="top"></span><span class="ad"></span><span class="setler"></span><span class="puan"></span></div>
+  <div class="satir" id="rb"><span class="top"></span><span class="ad"></span><span class="setler"></span><span class="puan"></span></div>
+</div>
+<script>
+(function () {
+  var API = 'https://kgwikkoairkoprheisvt.supabase.co/rest/v1/rpc/canli_tabela';
+  var KEY = 'sb_publishable_w5KLV0CGIS1gFoXw7VxyKA_W3g8x26C';
+  var kod = (new URLSearchParams(location.search).get('k') || '').toLowerCase();
+  var sonSurum = -1;
+
+  // Uygulamadaki utils/canliYayin.ts ile AYNI yazım kuralları
+  function puanYazisi(s, avantajsiz) {
+    var p = s.puan || [0, 0], a = p[0], b = p[1];
+    if (s.tiebreak) return [String(a), String(b)];
+    var ad = ['0', '15', '30', '40'];
+    if (a >= 3 && b >= 3) {
+      if (avantajsiz || a === b) return ['40', '40'];
+      return a > b ? ['AV', '40'] : ['40', 'AV'];
+    }
+    return [ad[Math.min(a, 3)], ad[Math.min(b, 3)]];
+  }
+  function setSutunlari(s) {
+    var setler = s.setler || [], tblar = s.tb || [], out = [];
+    for (var i = 0; i < setler.length; i++) {
+      var g = setler[i], tb = tblar[i] || null, kaz = g[0] > g[1] ? 'A' : 'B';
+      if (g[0] + g[1] === 1 && tb) out.push({ a: String(tb[0]), b: String(tb[1]), kaz: kaz, tbA: null, tbB: null });
+      else out.push({ a: String(g[0]), b: String(g[1]), kaz: kaz,
+                      tbA: tb && kaz === 'B' ? tb[0] : null, tbB: tb && kaz === 'A' ? tb[1] : null });
+    }
+    return out;
+  }
+  // Ad sığmazsa yazıyı küçült (kesme yok)
+  function sigdir(el, temel) {
+    var boy = temel;
+    el.style.fontSize = 'calc(' + boy + ' * var(--u))';
+    while (el.scrollWidth > el.clientWidth && boy > 2.2) { boy -= 0.2; el.style.fontSize = 'calc(' + boy.toFixed(1) + ' * var(--u))'; }
+  }
+  function satirCiz(id, taraf, d, sutunlar, puan) {
+    var s = d.skor, r = document.getElementById(id), i = taraf === 'A' ? 0 : 1;
+    var kazandi = s.bitti && s.kazanan === taraf;
+    r.className = 'satir' + (kazandi ? ' kazanan' : '');
+    r.querySelector('.top').className = 'top' + (!s.bitti && s.servis === taraf ? ' var' : '');
+    var ad = r.querySelector('.ad');
+    ad.textContent = (taraf === 'A' ? d.a : d.b) + (kazandi ? ' 🏆' : '');
+    var kap = r.querySelector('.setler');
+    while (kap.firstChild) kap.removeChild(kap.firstChild);
+    sutunlar.forEach(function (c) {
+      var sp = document.createElement('span');
+      sp.className = 'set' + (c.kaz === taraf ? ' kazandi' : '');
+      sp.textContent = taraf === 'A' ? c.a : c.b;
+      var tb = taraf === 'A' ? c.tbA : c.tbB;
+      if (tb != null) { var sup = document.createElement('sup'); sup.textContent = String(tb); sp.appendChild(sup); }
+      kap.appendChild(sp);
+    });
+    if (!s.bitti && !(s.tiebreak && s.mtb)) {
+      var cur = document.createElement('span');
+      cur.className = 'set simdi';
+      cur.textContent = String((s.oyun || [0, 0])[i]);
+      kap.appendChild(cur);
+    }
+    r.querySelector('.puan').textContent = s.bitti ? '' : puan[i];
+    sigdir(ad, 4.3);
+  }
+  function ciz(d) {
+    if (d.surum === sonSurum) return;
+    sonSurum = d.surum;
+    var s = d.skor || {};
+    d.skor = s;
+    var sutunlar = setSutunlari(s), puan = puanYazisi(s, d.avantajsiz);
+    document.getElementById('baslik').textContent = d.baslik || '';
+    var et = '';
+    if (!s.bitti) {
+      if (s.tiebreak && s.mtb) et = "MAÇ TIEBREAK'İ";
+      else if (s.tiebreak) et = 'TIEBREAK';
+      else if (d.avantajsiz && (s.puan || [0, 0])[0] === 3 && (s.puan || [0, 0])[1] === 3) et = 'KARAR SAYISI';
+    }
+    document.getElementById('etiket').textContent = et;
+    var du = document.getElementById('durum');
+    if (s.bitti || d.durum === 'bitti') { du.className = 'durum bitti'; du.textContent = 'MAÇ BİTTİ'; }
+    else if (d.durum === 'canli') { du.className = 'durum canli'; du.textContent = '● CANLI'; }
+    else { du.className = 'durum'; du.textContent = ''; }
+    satirCiz('ra', 'A', d, sutunlar, puan);
+    satirCiz('rb', 'B', d, sutunlar, puan);
+    document.getElementById('t').className = 'hazir';
+  }
+  function cek() {
+    if (!/^[0-9a-f]{32}$/.test(kod)) return;
+    fetch(API, {
+      method: 'POST', cache: 'no-store',
+      headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_kod: kod })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.skor) ciz(d); })
+      .catch(function () { /* bağlantı yoksa son skor ekranda kalır */ });
+  }
+  cek();
+  setInterval(cek, 2000);
+})();
+</script>
+</body>
+</html>
