@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Sayfa hiçbir yere bağlanamaz: anahtar yalnız bu telefonda, Larix'in ayar bağlantısını yazmak için kullanılır -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Kort Meydanı · Yayın telefonunu hazırla</title>
+<!--
+  🔴 KORT MEYDANI — YAYIN TELEFONU AYARI (2026-12-31)
+  Bilgisayardaki karekod bu sayfayı telefonda açar: ...larix.html#k=<skor tabelasının kodu>. "Ayarları yükle" Larix'in
+  resmî ayar bağlantısını (larix://set/v1?…, softvelum.com/larix/grove) açar: YouTube bağlantısı + 720p / 30 kare / 6 Mbps +
+  2 sn anahtar kare + skor tabelası katmanı. Tabela kodu ve yayın anahtarı adresin # kısmında / bu kutuda kalır, sunucuya GİTMEZ,
+  saklanmaz (yukarıdaki kural ağ bağlantısını tümden kapatır). Kutuya anahtar yazılmazsa ayarlar anahtarsız yüklenir.
+  Asıl kopya: tenis-mobile/scripts/canli-tabela (yayın: GitHub Pages, kartalhanyilmaz/kort-meydani-tabela).
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 18px 40px; background: #081A48; color: #fff; font: 600 17px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .ust { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .ust img { width: 44px; height: 44px; border-radius: 10px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0; font-weight: 900; }
+  .adim { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .no { display: inline-flex; width: 32px; height: 32px; border-radius: 50%; background: #D7F028; color: #081A48; font-weight: 900; align-items: center; justify-content: center; margin-right: 10px; }
+  .bas { font-weight: 900; font-size: 19px; }
+  p { margin: 10px 0 0; color: rgba(255,255,255,.86); }
+  a.btn, button { display: block; width: 100%; margin-top: 14px; padding: 16px; border: 0; border-radius: 14px; background: #D7F028; color: #081A48; font: 900 18px/1.2 inherit; font-family: inherit; text-align: center; text-decoration: none; }
+  a.ikinci { background: rgba(255,255,255,.16); color: #fff; }
+  a.kapali { opacity: .45; }
+  input { width: 100%; margin-top: 12px; padding: 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #fff; color: #081A48; font: 700 19px/1.2 ui-monospace, "Roboto Mono", Consolas, monospace; letter-spacing: .5px; }
+  .hata { color: #FFD166; min-height: 26px; margin-top: 8px; }
+  .kucuk { font-size: 14px; color: rgba(255,255,255,.7); }
+</style>
+</head>
+<body>
+<div class="ust"><img src="logo.png" alt=""><h1>Yayın telefonunu hazırla</h1></div>
+
+<div class="adim">
+  <div><span class="no">1</span><span class="bas">Larix'i kur</span></div>
+  <p>Ücretsiz. Kurunca bir kez aç, kamera ve mikrofona izin ver.</p>
+  <a class="btn ikinci" href="https://play.google.com/store/apps/details?id=com.wmspanel.larix_broadcaster">Google Play'i aç</a>
+</div>
+
+<div class="adim">
+  <div><span class="no">2</span><span class="bas">Yayın anahtarını yaz</span></div>
+  <p>Bilgisayardaki YouTube sayfasında yazıyor. Çizgileri ben koyarım, sen yalnız harf ve rakamları yaz.</p>
+  <input id="a" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx">
+  <div class="hata" id="h"></div>
+</div>
+
+<div class="adim">
+  <div><span class="no">3</span><span class="bas">Ayarları yükle</span></div>
+  <p>Larix açılır. Bir soru çıkarsa onayla (OK / Import). YouTube bağlantısı, görüntü ayarı ve skor tabelası kendiliğinden gelir.</p>
+  <a class="btn kapali" id="y" href="#">Ayarları Larix'e yükle</a>
+</div>
+
+<p class="kucuk">Anahtar bu telefondan hiçbir yere gönderilmez ve saklanmaz. Kimseyle paylaşma: anahtarı bilen kanalda yayın açabilir.</p>
+
+<script>
+(function () {
+  var m = /[#&]k=([0-9a-f]{32})(?:&|$)/.exec(location.hash), kod = m ? m[1] : '';
+  var a = document.getElementById('a'), h = document.getElementById('h'), y = document.getElementById('y');
+  function e(x) { return encodeURIComponent(x); }
+  function anahtar() { return a.value.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function baglanti(k) {
+    var p = ['conn[][name]=' + e('Kort Meydanı YouTube'), 'conn[][url]=' + e('rtmp://a.rtmp.youtube.com/live2/' + k),
+             'conn[][mode]=va', 'conn[][overwrite]=on', 'conn[][active]=on',
+             'enc[vid][camera]=0', 'enc[vid][res]=1280x720', 'enc[vid][fps]=30', 'enc[vid][bitrate]=6000', 'enc[vid][keyframe]=2',
+             'enc[vid][format]=avc', 'enc[vid][adaptiveBitrate]=1', 'enc[aud][bitrate]=128'];
+    if (kod) p.push('widget[][name]=' + e('Skor tabelası'), 'widget[][url]=' + e('https://kartalhanyilmaz.github.io/kort-meydani-tabela/?k=' + kod),
+                    'widget[][mode]=ps', 'widget[][overwrite]=on', 'widget[][active]=on',
+                    'widget[][x]=0.02', 'widget[][y]=0.04', 'widget[][w]=560', 'widget[][h]=128', 'widget[][fps]=5');
+    return 'larix://set/v1?' + p.join('&');
+  }
+  function yenile() {
+    var k = anahtar(), g = k.match(/.{1,4}/g) || [];
+    var im = a.selectionStart === a.value.length;
+    if (im) a.value = g.join('-');
+    var tamam = k.length === 20 || k.length === 16;                    // YouTube: 5 (ya da eskiden 4) dörtlü
+    h.textContent = !kod ? 'Bu sayfayı bilgisayardaki karekodla aç (skor tabelasının kodu eksik).'
+                  : !k ? '' : tamam ? '✓ Uzunluğu doğru' : k.length > 20 ? 'Fazla karakter var, bir daha bak.' : (20 - k.length) + ' karakter daha';
+    y.href = tamam ? baglanti(g.join('-')) : '#';
+    y.className = 'btn' + (tamam ? '' : ' kapali');
+  }
+  a.addEventListener('input', yenile);
+  y.addEventListener('click', function (o) { if (y.getAttribute('href') === '#') { o.preventDefault(); h.textContent = 'Önce yayın anahtarını yaz.'; a.focus(); } });
+  yenile();
+})();
+</script>
+</body>
+</html>
