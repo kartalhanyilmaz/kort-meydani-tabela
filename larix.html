@@ -56,6 +56,13 @@
   <a class="btn kapali" id="y" href="#">Ayarları Larix'e yükle</a>
 </div>
 
+<div class="adim">
+  <div><span class="no">4</span><span class="bas">Yayına başlamadan bak</span></div>
+  <p>Kırmızı düğmenin üstünde iki çizgili <b>duraklat</b> düğmesi var. Beyaz yanıyorsa bir kez bas, sönsün; yoksa izleyen kamerayı değil gri bir bekleme ekranını görür, ses de gitmez.</p>
+  <p>Skor tabelası sol üstte durmalı. Görünmüyorsa (anahtarı yeniden yazman gerekmez):</p>
+  <a class="btn ikinci" id="t" href="#">Yalnız skor tabelasını yükle</a>
+</div>
+
 <p class="kucuk">Anahtar bu telefondan hiçbir yere gönderilmez ve saklanmaz. Kimseyle paylaşma: anahtarı bilen kanalda yayın açabilir.</p>
 
 <script>
@@ -64,15 +71,17 @@
   var a = document.getElementById('a'), h = document.getElementById('h'), y = document.getElementById('y');
   function e(x) { return encodeURIComponent(x); }
   function anahtar() { return a.value.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function tabela() {
+    return !kod ? [] : ['widget[][name]=' + e('Skor tabelası'), 'widget[][url]=' + e('https://kartalhanyilmaz.github.io/kort-meydani-tabela/?k=' + kod),
+      'widget[][mode]=ps', 'widget[][overwrite]=on', 'widget[][active]=on',
+      'widget[][x]=0.02', 'widget[][y]=0.04', 'widget[][w]=560', 'widget[][h]=128', 'widget[][fps]=5'];
+  }
   function baglanti(k) {
     var p = ['conn[][name]=' + e('Kort Meydanı YouTube'), 'conn[][url]=' + e('rtmp://a.rtmp.youtube.com/live2/' + k),
              'conn[][mode]=va', 'conn[][overwrite]=on', 'conn[][active]=on',
              'enc[vid][camera]=0', 'enc[vid][res]=1280x720', 'enc[vid][fps]=30', 'enc[vid][bitrate]=6000', 'enc[vid][keyframe]=2',
              'enc[vid][format]=avc', 'enc[vid][adaptiveBitrate]=1', 'enc[aud][bitrate]=128'];
-    if (kod) p.push('widget[][name]=' + e('Skor tabelası'), 'widget[][url]=' + e('https://kartalhanyilmaz.github.io/kort-meydani-tabela/?k=' + kod),
-                    'widget[][mode]=ps', 'widget[][overwrite]=on', 'widget[][active]=on',
-                    'widget[][x]=0.02', 'widget[][y]=0.04', 'widget[][w]=560', 'widget[][h]=128', 'widget[][fps]=5');
-    return 'larix://set/v1?' + p.join('&');
+    return 'larix://set/v1?' + p.concat(tabela()).join('&');
   }
   function yenile() {
     var k = anahtar(), g = k.match(/.{1,4}/g) || [];
@@ -86,6 +95,8 @@
   }
   a.addEventListener('input', yenile);
   y.addEventListener('click', function (o) { if (y.getAttribute('href') === '#') { o.preventDefault(); h.textContent = 'Önce yayın anahtarını yaz.'; a.focus(); } });
+  var t = document.getElementById('t');
+  if (kod) t.href = 'larix://set/v1?' + tabela().join('&'); else t.className += ' kapali';
   yenile();
 })();
 </script>
